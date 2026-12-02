@@ -356,6 +356,14 @@ h1 {
 	border-bottom: 1px solid rgba(214, 205, 189, 0.9);
 }
 
+.checkbox-option--toggle {
+	height: 36px;
+	padding: 0 10px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface);
+}
+
 .filters-reset {
 	height: 36px;
 	border: 1px solid var(--line);
@@ -701,6 +709,11 @@ h1 {
 #feature-nom-explication {
 	border-left-color: #8f3b2c;
 	background: rgba(143, 59, 44, 0.11);
+}
+
+#feature-environnement {
+	border-left-color: #3f7d3a;
+	background: rgba(63, 125, 58, 0.1);
 }
 
 .feature-images {

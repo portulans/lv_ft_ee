@@ -9,6 +9,7 @@ const panelUsages = document.getElementById("feature-usages");
 const panelComment = document.getElementById("feature-comment");
 const panelLegendes = document.getElementById("feature-legendes");
 const panelNomExplication = document.getElementById("feature-nom-explication");
+const panelEnvironnement = getOrCreatePanelEnvironnement();
 const panelImages = document.getElementById("feature-images");
 const shareButton = document.getElementById("share-button");
 const contributeButton = document.getElementById("contribute-button");
@@ -37,6 +38,7 @@ const filterImages = document.getElementById("filter-images");
 const filterImagesSummary = document.getElementById("filter-images-summary");
 const filterImagesAll = document.getElementById("filter-images-all");
 const filterImagesOptions = document.getElementById("filter-images-options");
+const filterAVoir = document.getElementById("filter-a-voir");
 const filterAcces = document.getElementById("filter-acces");
 const filterAccesSummary = document.getElementById("filter-acces-summary");
 const filterAccesAll = document.getElementById("filter-acces-all");
@@ -2019,6 +2021,31 @@ function setPanelTextBlock(element, label, value) {
 	}
 }
 
+// Crée le bloc "Environnement" s'il n'existe pas encore dans le HTML
+// (ex. index.html chiffré généré avant l'ajout de ce bloc).
+function getOrCreatePanelEnvironnement() {
+	const existing = document.getElementById("feature-environnement");
+	if (existing) return existing;
+	const anchor = document.getElementById("feature-nom-explication");
+	if (!anchor) return null;
+	const element = document.createElement("p");
+	element.id = "feature-environnement";
+	element.className = "feature-description";
+	anchor.insertAdjacentElement("afterend", element);
+	return element;
+}
+
+function environnementText(props) {
+	const parts = [];
+	if (isSourcePresent(props.natura2000)) {
+		parts.push("Cet élément se trouve en zone Natura 2000.");
+	}
+	if (hasPanelValue(props.environnement)) {
+		parts.push(String(props.environnement).trim());
+	}
+	return parts.join(" ");
+}
+
 function updatePanel(feature, markerEntry) {
 	const props = feature.properties || {};
 	const coordinatesText = formatCoordinates(feature);
@@ -2079,8 +2106,8 @@ function updatePanel(feature, markerEntry) {
 		panelRowWithLink("Vue 360°", "Voir sur Panoramax", props.panoramax);
 	}
 
-	const historiqueValue = hasPanelValue(props.commentaire_st)
-		? props.commentaire_st
+	const historiqueValue = hasPanelValue(props.sources)
+		? props.sources
 		: props["commentaire-st"];
 	const nomExplicationValue = hasPanelValue(props["nom-explication"])
 		? props["nom-explication"]
@@ -2091,6 +2118,7 @@ function updatePanel(feature, markerEntry) {
 	setPanelTextBlock(panelComment, "Historique", historiqueValue);
 	setPanelTextBlock(panelLegendes, "Légendes", props.legendes);
 	setPanelTextBlock(panelNomExplication, "Explication du nom", nomExplicationValue);
+	setPanelTextBlock(panelEnvironnement, "Environnement", environnementText(props));
 
 	renderPanelImages(props.fid, layerKind);
 }
@@ -2106,6 +2134,7 @@ function resetPanel() {
 	panelComment.style.display = "none";
 	panelLegendes.style.display = "none";
 	panelNomExplication.style.display = "none";
+	if (panelEnvironnement) panelEnvironnement.style.display = "none";
 	clearPanelImages();
 }
 
@@ -2360,6 +2389,10 @@ function matchesTextPattern(text, pattern) {
 	}
 }
 
+function isAVoir(value) {
+	return value === true || value === 1 || String(value).trim().toLowerCase() === "true";
+}
+
 function matchesCurrentFilters(entry) {
 	const queryInput = searchInput.value.trim();
 	const queryIdInput = searchIdInput?.value.trim();
@@ -2421,7 +2454,9 @@ function matchesCurrentFilters(entry) {
 		});
 	}
 
-	return hasType && hasStatus && hasPrecision && hasQuery && hasId && hasSource && hasMedia && hasAcces && hasEtat;
+	const hasAVoir = !filterAVoir?.checked || entry.aVoir;
+
+	return hasType && hasStatus && hasPrecision && hasQuery && hasId && hasSource && hasMedia && hasAcces && hasEtat && hasAVoir;
 }
 
 function renderVisibleLayers(zoomToVisible) {
@@ -2812,6 +2847,7 @@ fetch("./data/data.geojson")
 					hasPlan1910: isSourcePresent(feature.properties?.src_p1910),
 					hasCadastre1842: isSourcePresent(feature.properties?.src_c1842),
 					hasPanoramax: hasPanoramaxUrl,
+					aVoir: isAVoir(feature.properties?.a_voir),
 					searchValue: normalizeText(`${title} ${altName}`)
 				};
 				markerEntries.push(markerEntry);
@@ -2861,6 +2897,7 @@ fetch("./data/data.geojson")
 					hasPlan1910: isSourcePresent(feature.properties?.src_p1910),
 					hasCadastre1842: isSourcePresent(feature.properties?.src_c1842),
 					hasPanoramax: hasPanoramaxUrl,
+					aVoir: isAVoir(feature.properties?.a_voir),
 					searchValue: normalizeText(`${title} ${altName}`)
 				};
 				markerEntries.push(markerEntry);
@@ -2923,6 +2960,10 @@ fetch("./data/data.geojson")
 			});
 		});
 
+		filterAVoir?.addEventListener("change", () => {
+			renderVisibleLayers(false);
+		});
+
 		[searchInput, searchIdInput].forEach((element) => {
 			if (!element) return;
 			element.addEventListener("input", () => {
@@ -2942,6 +2983,9 @@ fetch("./data/data.geojson")
 			searchInput.value = "";
 			if (searchIdInput) {
 				searchIdInput.value = "";
+			}
+			if (filterAVoir) {
+				filterAVoir.checked = false;
 			}
 
 			[
